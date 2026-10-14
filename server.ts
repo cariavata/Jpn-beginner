@@ -222,10 +222,11 @@ async function startServer() {
       injectedTags += `    ${metaTag}\n`;
     }
 
-    if (appData.googleMeta) {
-      let metaTag = appData.googleMeta.trim().startsWith('<meta')
-        ? appData.googleMeta
-        : `<meta name="google-site-verification" content="${appData.googleMeta}" />`;
+    const effectiveGoogleMeta = appData.googleMeta || 'AbaPmPf0JsC8htxeAKtBcHOzz9gSG07Sj7Lx233DmfQ';
+    if (effectiveGoogleMeta) {
+      let metaTag = effectiveGoogleMeta.trim().startsWith('<meta')
+        ? effectiveGoogleMeta
+        : `<meta name="google-site-verification" content="${effectiveGoogleMeta}" />`;
       injectedTags += `    ${metaTag}\n`;
     }
 
