@@ -8,26 +8,6 @@ import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import { handleFirestoreError, OperationType } from './lib/firebase';
 
-function AdUnit({ className }: { className?: string }) {
-  useEffect(() => {
-    try {
-      ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
-    } catch (e: any) {
-      if (!e?.message?.includes("already have ads")) {
-        console.error("AdSense error:", e);
-      }
-    }
-  }, []);
-
-  return (
-    <ins className={`adsbygoogle w-full ${className || ''}`}
-         style={{ display: 'block' }}
-         data-ad-client="ca-pub-6799823492487492"
-         data-ad-slot=""
-         data-ad-format="auto"
-         data-full-width-responsive="true"></ins>
-  );
-}
 
 interface NewsPost {
   id?: string;
@@ -158,10 +138,17 @@ export function NewsSection({ isAdmin }: { isAdmin: boolean }) {
   if (selectedPost) {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-        <button onClick={closePost} className="flex items-center gap-2 text-gray-500 hover:text-gray-800 font-bold mb-4">
+        <a
+          href="/news"
+          onClick={(e) => {
+            e.preventDefault();
+            closePost();
+          }}
+          className="inline-flex items-center gap-2 text-gray-500 hover:text-gray-800 font-bold mb-4"
+        >
           <ChevronLeft size={20} /> 목록으로 돌아가기
-        </button>
-        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-100">
+        </a>
+        <article className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-100">
           {isAdmin && (
             <div className="flex justify-end gap-2 mb-4">
               <button onClick={() => setEditingPost(selectedPost)} className="p-2 text-blue-500 hover:bg-blue-50 rounded-xl"><Edit2 size={20}/></button>
@@ -169,19 +156,23 @@ export function NewsSection({ isAdmin }: { isAdmin: boolean }) {
             </div>
           )}
           
-          <h1 className="text-2xl md:text-4xl font-black text-gray-800 mb-4 flex items-center gap-3">
-            {selectedPost.isNotice && <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-md font-bold align-middle">공지</span>}
-            {selectedPost.title}
-          </h1>
-          <p className="text-sm text-gray-400 mb-8 pb-4 border-b border-gray-100">{new Date(selectedPost.createdAt).toLocaleString()}</p>
+          <header className="mb-8 pb-4 border-b border-gray-100">
+            <h1 className="text-2xl md:text-4xl font-black text-gray-800 mb-3 flex items-center gap-3 leading-snug">
+              {selectedPost.isNotice && <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-md font-bold align-middle shrink-0">공지</span>}
+              <span>{selectedPost.title}</span>
+            </h1>
+            <time dateTime={new Date(selectedPost.createdAt).toISOString()} className="text-sm text-gray-400 block">
+              {new Date(selectedPost.createdAt).toLocaleString('ko-KR')}
+            </time>
+          </header>
           
           {selectedPost.thumbnail && (
             <div className="mb-8 flex justify-center">
-              <img src={selectedPost.thumbnail} alt="thumbnail" className="max-w-full md:max-w-2xl max-h-[500px] object-contain rounded-2xl shadow-sm" />
+              <img src={selectedPost.thumbnail} alt={selectedPost.title} className="max-w-full md:max-w-2xl max-h-[500px] object-contain rounded-2xl shadow-sm" />
             </div>
           )}
 
-          <div className="markdown-body">
+          <div className="markdown-body leading-relaxed text-gray-700">
             <Markdown 
               remarkPlugins={[remarkGfm]} 
               rehypePlugins={[rehypeRaw]}
@@ -190,10 +181,7 @@ export function NewsSection({ isAdmin }: { isAdmin: boolean }) {
               {selectedPost.content}
             </Markdown>
           </div>
-          
-          {/* AdSense Placeholder Bottom */}
-          <AdUnit className="mt-4" />
-        </div>
+        </article>
       </motion.div>
     );
   }
@@ -233,32 +221,44 @@ export function NewsSection({ isAdmin }: { isAdmin: boolean }) {
               </tr>
             </thead>
             <tbody>
-              {sortedNews.map((post, index) => (
-                <tr key={post.id} onClick={() => openPost(post)} className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors group flex flex-col md:table-row">
-                  <td className="py-3 px-4 md:px-6 text-center text-gray-400 text-sm hidden md:table-cell">
-                    {post.isNotice ? <span className="bg-red-100 text-red-600 text-xs px-2 py-1 rounded-md font-bold">공지</span> : (sortedNews.length - index)}
-                  </td>
-                  <td className="py-3 px-4 md:px-6">
-                    <div className="flex items-center gap-2">
-                       {/* Mobile Notice Badge */}
-                      {post.isNotice && <span className="md:hidden bg-red-100 text-red-600 text-xs px-2 py-1 rounded-md font-bold whitespace-nowrap">공지</span>}
-                      <span className="font-bold text-gray-800 group-hover:text-blue-600 transition-colors line-clamp-1">{post.title}</span>
-                    </div>
-                    {/* Mobile Date */}
-                    <div className="text-xs text-gray-400 mt-1 md:hidden">
-                       {new Date(post.createdAt).toLocaleDateString()}
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 md:px-6 text-center text-gray-500 text-sm hidden md:table-cell whitespace-nowrap">
-                    {new Date(post.createdAt).toLocaleDateString()}
+              {sortedNews.map((post, index) => {
+                const excerpt = (post.content || '').replace(/<[^>]+>/g, ' ').replace(/[#*`>\[\]!]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90);
+                return (
+                  <tr key={post.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors group flex flex-col md:table-row">
+                    <td className="py-3.5 px-4 md:px-6 text-center text-gray-400 text-sm hidden md:table-cell align-top">
+                      {post.isNotice ? <span className="bg-red-100 text-red-600 text-xs px-2 py-1 rounded-md font-bold">공지</span> : (sortedNews.length - index)}
+                    </td>
+                    <td className="py-3.5 px-4 md:px-6">
+                      <a
+                        href={`/news/${post.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          openPost(post);
+                        }}
+                        className="block"
+                      >
+                        <div className="flex items-center gap-2">
+                          {/* Mobile Notice Badge */}
+                          {post.isNotice && <span className="md:hidden bg-red-100 text-red-600 text-xs px-2 py-1 rounded-md font-bold whitespace-nowrap">공지</span>}
+                          <span className="font-bold text-gray-800 group-hover:text-blue-600 transition-colors line-clamp-1">{post.title}</span>
+                        </div>
+                        {excerpt && (
+                          <p className="text-xs text-gray-500 mt-1 line-clamp-1">{excerpt}</p>
+                        )}
+                        {/* Mobile Date */}
+                        <div className="text-xs text-gray-400 mt-1 md:hidden">
+                          {new Date(post.createdAt).toLocaleDateString('ko-KR')}
+                        </div>
+                      </a>
+                    </td>
+                  <td className="py-3.5 px-4 md:px-6 text-center text-gray-500 text-sm hidden md:table-cell whitespace-nowrap align-top">
+                    {new Date(post.createdAt).toLocaleDateString('ko-KR')}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
-          
-          {/* AdSense Placeholder Bottom List */}
-          <AdUnit />
         </div>
       )}
     </motion.section>

@@ -101,9 +101,13 @@ export function HomeSection({ setActiveTab, labels }: HomeSectionProps) {
             const isFullWidth = index === cards.length - 1 && cards.length % 2 !== 0;
 
             return (
-              <button
+              <a
                 key={card.id}
-                onClick={() => setActiveTab(card.id)}
+                href={`/${card.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActiveTab(card.id);
+                }}
                 className={`p-5 md:p-6 rounded-[2rem] border-2 border-pink-50 hover:border-pink-200 bg-white shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left flex items-start gap-4 flex-col sm:flex-row group ${isFullWidth ? 'md:col-span-2 cursor-pointer' : 'cursor-pointer'}`}
               >
                 <div className={`p-4 rounded-[1.5rem] ${card.color} shrink-0 group-hover:scale-110 transition-transform duration-300`}>
@@ -116,7 +120,7 @@ export function HomeSection({ setActiveTab, labels }: HomeSectionProps) {
                 <div className="hidden sm:flex self-center w-10 h-10 rounded-full bg-gray-50 items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity translate-x-[-10px] group-hover:translate-x-0 duration-300 shrink-0">
                   <span className="text-gray-400 font-bold">→</span>
                 </div>
-              </button>
+              </a>
             )
           })}
         </div>
@@ -133,9 +137,13 @@ export function HomeSection({ setActiveTab, labels }: HomeSectionProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
           {topNews.length > 0 ? topNews.map(news => (
-            <div 
+            <a 
               key={news.id} 
-              onClick={() => setActiveTab('news', news.id)}
+              href={`/news/${news.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveTab('news', news.id);
+              }}
               className="bg-white p-4 rounded-[1.5rem] md:rounded-[2rem] border-2 border-transparent hover:border-orange-100 flex gap-4 items-center group cursor-pointer shadow-sm hover:shadow-md transition-all"
             >
               <div className="w-20 h-20 sm:w-28 sm:h-28 shrink-0 bg-gray-50 rounded-xl md:rounded-2xl overflow-hidden relative border border-gray-100">
@@ -161,7 +169,7 @@ export function HomeSection({ setActiveTab, labels }: HomeSectionProps) {
                   {new Date(news.createdAt).toLocaleDateString()}
                 </div>
               </div>
-            </div>
+            </a>
           )) : (
             <div className="col-span-full py-10 text-center text-gray-400 font-medium bg-white rounded-[2rem] shadow-sm border border-gray-100">
               최근 업데이트된 소식이 없습니다.
@@ -170,12 +178,16 @@ export function HomeSection({ setActiveTab, labels }: HomeSectionProps) {
         </div>
 
         <div className="flex justify-center mt-6">
-          <button 
-            onClick={() => setActiveTab('news')}
+          <a 
+            href="/news"
+            onClick={(e) => {
+              e.preventDefault();
+              setActiveTab('news');
+            }}
             className="px-6 py-2.5 rounded-full border border-gray-200 text-gray-600 font-bold text-sm hover:border-gray-800 hover:text-gray-800 transition-colors bg-white shadow-sm hover:shadow-md"
           >
             소식 살펴보기 →
-          </button>
+          </a>
         </div>
       </div>
 
@@ -210,8 +222,36 @@ export function HomeSection({ setActiveTab, labels }: HomeSectionProps) {
         </div>
       </div>
 
+      {/* Beginner Japanese Self-Study Editorial Guide */}
+      <article className="bg-[#FFF9FA] border border-pink-100 rounded-[2rem] p-6 md:p-8 space-y-5">
+        <div className="space-y-1">
+          <h3 className="text-xl md:text-2xl font-black text-gray-800">왕초보 일본어 독학 3단계 로드맵</h3>
+          <p className="text-sm text-gray-500">일본어와 한국어는 어순과 조사 체계가 비슷해 기초만 잡으면 빠르게 실력이 늘어납니다.</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600 leading-relaxed">
+          <div className="bg-white p-5 rounded-2xl border border-pink-100/70 space-y-2">
+            <h4 className="font-extrabold text-[#FF6B6B] text-base">1단계. 히라가나·가타카나 익히기</h4>
+            <p>
+              일본어는 고유어와 문법 표현에 쓰이는 <strong>히라가나(ひらがな)</strong>와 외래어·강조 표현에 쓰이는 <strong>가타카나(カタカナ)</strong>로 구성됩니다. 하루 10글자씩 소리 내어 따라 읽으며 눈에 익히면 일주일 만에 일본어 간판과 메뉴판을 읽을 수 있습니다.
+            </p>
+          </div>
+          <div className="bg-white p-5 rounded-2xl border border-pink-100/70 space-y-2">
+            <h4 className="font-extrabold text-[#4ECDC4] text-base">2단계. 인사말과 여행 회화 통암기</h4>
+            <p>
+              문법부터 외우기보다 실제 상황에서 자주 쓰는 문장을 통째로 듣는 것이 효과적입니다. 식당 주문, 길 묻기, 편의점 계산 등 핵심 여행 문장을 반복 청취하면 현지에서도 자신 있게 말문이 트입니다.
+            </p>
+          </div>
+          <div className="bg-white p-5 rounded-2xl border border-pink-100/70 space-y-2">
+            <h4 className="font-extrabold text-orange-500 text-base">3단계. 일본 소식으로 감각 키우기</h4>
+            <p>
+              기초 표현에 익숙해졌다면 최신 일본 문화·생활·여행 소식을 읽으며 현지 트렌드와 자연스러운 어휘를 익혀보세요. 흥미로운 주제를 접할수록 일본어 독학을 꾸준히 이어갈 수 있습니다.
+            </p>
+          </div>
+        </div>
+      </article>
+
       {/* Decorative Cultural Bottom Banner */}
-      <div className="w-full h-[180px] rounded-[2rem] overflow-hidden shadow-sm relative group cursor-pointer" onClick={() => setActiveTab('travel')}>
+      <a href="/travel" className="block w-full h-[180px] rounded-[2rem] overflow-hidden shadow-sm relative group cursor-pointer" onClick={(e) => { e.preventDefault(); setActiveTab('travel'); }}>
         <img 
           src="https://images.unsplash.com/photo-1483729558449-99ef09a8c325?auto=format&fit=crop&q=80&w=1200" 
           alt="일본 문화 일본 거리" 
@@ -224,7 +264,7 @@ export function HomeSection({ setActiveTab, labels }: HomeSectionProps) {
             여행 회화 둘러보기 →
           </div>
         </div>
-      </div>
+      </a>
     </motion.section>
   );
 }

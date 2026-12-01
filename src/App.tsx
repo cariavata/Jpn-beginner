@@ -12,6 +12,7 @@ import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, BarChart, Bar, Cell, PieChart, Pie } from 'recharts';
 import { NewsSection } from './NewsSection';
 import { HomeSection } from './HomeSection';
+import { PolicySection } from './PolicySection';
 
 // --- Data Section ---
 
@@ -91,11 +92,13 @@ const fadeAudio = (audio: HTMLAudioElement, targetVolume: number, duration: numb
 };
 
 export default function App() {
+  const VALID_TABS = ['home', 'letters', 'greetings', 'travel', 'daily', 'news', 'about', 'privacy', 'contact'];
+
   const getInitialTab = () => {
     if (typeof window !== 'undefined') {
       const pathParts = window.location.pathname.substring(1).split('/');
       const path = pathParts[0];
-      if (['home', 'letters', 'greetings', 'travel', 'daily', 'news'].includes(path)) {
+      if (VALID_TABS.includes(path)) {
         return path;
       }
     }
@@ -115,7 +118,10 @@ export default function App() {
       greetings: '기본 인사말 | 처음 만나는 일본어 🌸',
       travel: '여행 회화 | 처음 만나는 일본어 🌸',
       daily: '일상 회화 | 처음 만나는 일본어 🌸',
-      news: '일본 소식 | 처음 만나는 일본어 🌸'
+      news: '일본 소식 | 처음 만나는 일본어 🌸',
+      about: '사이트 소개 | 처음 만나는 일본어 🌸',
+      privacy: '개인정보처리방침 | 처음 만나는 일본어 🌸',
+      contact: '문의하기 | 처음 만나는 일본어 🌸'
     };
     const pathParts = window.location.pathname.substring(1).split('/');
     if (pathParts[0] === 'news' && pathParts[1]) {
@@ -126,16 +132,10 @@ export default function App() {
   }, [activeTab]);
 
   useEffect(() => {
-    // History manipulation for back button
-    let currentPath = window.location.pathname;
-    if (currentPath === '/') {
-      currentPath = `/${activeTabRef.current}`;
-      window.history.replaceState({ isRoot: true }, '', currentPath);
-      window.history.pushState({ tab: activeTabRef.current }, '', currentPath);
-    } else {
-      window.history.replaceState({ isRoot: true }, '', currentPath);
-      window.history.pushState({ tab: activeTabRef.current }, '', currentPath);
-    }
+    // History manipulation for back button while preserving canonical root URL '/'
+    const currentPath = window.location.pathname || '/';
+    window.history.replaceState({ isRoot: true, tab: activeTabRef.current }, '', currentPath);
+    window.history.pushState({ tab: activeTabRef.current }, '', currentPath);
 
     const handlePopState = (e: PopStateEvent) => {
       if (e.state && e.state.isRoot) {
@@ -146,8 +146,9 @@ export default function App() {
         setShowExitConfirm(false);
       } else {
         const pathParts = window.location.pathname.substring(1).split('/');
-        if (['home', 'letters', 'greetings', 'travel', 'daily', 'news'].includes(pathParts[0])) {
-          setActiveTabState(pathParts[0]);
+        const nextTab = pathParts[0] || 'home';
+        if (VALID_TABS.includes(nextTab)) {
+          setActiveTabState(nextTab);
         }
         setShowExitConfirm(false);
       }
@@ -161,10 +162,13 @@ export default function App() {
     if (newTab !== activeTab || subPath) {
       if (subPath) {
         window.history.pushState({ tab: newTab }, '', `/${newTab}/${subPath}`);
+      } else if (newTab === 'home') {
+        window.history.pushState({ tab: 'home' }, '', '/');
       } else {
         window.history.pushState({ tab: newTab }, '', `/${newTab}`);
       }
       setActiveTabState(newTab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -274,15 +278,6 @@ export default function App() {
   const [statsPeriod, setStatsPeriod] = useState<'day'|'week'|'month'|'year'>('day');
   const [siteStats, setSiteStats] = useState<any>({});
 
-  // AdSense push
-  useEffect(() => {
-    try {
-      ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
-    } catch (e: any) {
-      if (e?.message?.includes("already have ads")) return;
-      console.error("AdSense error:", e);
-    }
-  }, []);
 
   // Fetch / Init Data and Stats
   useEffect(() => {
@@ -607,9 +602,6 @@ export default function App() {
     }
   };
 
-  if (!isReady) {
-    return <div className="min-h-screen bg-[#FFF5F7] flex items-center justify-center font-bold text-rose-400">학습장 준비 중...</div>;
-  }
 
   return (
     <div className="min-h-screen bg-[#FFF5F7] text-[#333] font-sans selection:bg-rose-200">
@@ -688,29 +680,21 @@ export default function App() {
         </header>
   
         {/* Navigation */}
-        <nav className="bg-[#FFB3B3] p-2 md:p-3 flex justify-start md:justify-center gap-2 md:gap-4 border-b border-[#FF9B9B] overflow-x-auto whitespace-nowrap scrollbar-hide px-4">
-          <TabButton active={activeTab === 'home'} onClick={() => setActiveTab('home')} label="홈" />
-          <TabButton active={activeTab === 'letters'} onClick={() => setActiveTab('letters')} label={tabLetterLabel} />
-          <TabButton active={activeTab === 'greetings'} onClick={() => setActiveTab('greetings')} label={tabGreetingLabel} />
-          <TabButton active={activeTab === 'travel'} onClick={() => setActiveTab('travel')} label={tabTravelLabel} />
-          <TabButton active={activeTab === 'daily'} onClick={() => setActiveTab('daily')} label={tabDailyLabel} />
-          <TabButton active={activeTab === 'news'} onClick={() => setActiveTab('news')} label={tabNewsLabel} />
+        <nav aria-label="주요 메뉴" className="bg-[#FFB3B3] p-2 md:p-3 flex justify-start md:justify-center gap-2 md:gap-4 border-b border-[#FF9B9B] overflow-x-auto whitespace-nowrap scrollbar-hide px-4">
+          <TabButton href="/" active={activeTab === 'home'} onClick={() => setActiveTab('home')} label="홈" />
+          <TabButton href="/letters" active={activeTab === 'letters'} onClick={() => setActiveTab('letters')} label={tabLetterLabel} />
+          <TabButton href="/greetings" active={activeTab === 'greetings'} onClick={() => setActiveTab('greetings')} label={tabGreetingLabel} />
+          <TabButton href="/travel" active={activeTab === 'travel'} onClick={() => setActiveTab('travel')} label={tabTravelLabel} />
+          <TabButton href="/daily" active={activeTab === 'daily'} onClick={() => setActiveTab('daily')} label={tabDailyLabel} />
+          <TabButton href="/news" active={activeTab === 'news'} onClick={() => setActiveTab('news')} label={tabNewsLabel} />
         </nav>
       </div>
 
       {/* Main Content Wrapper */}
-      <div className="flex justify-center max-w-[1440px] mx-auto w-full px-2 gap-4 lg:gap-8">
-        
-        {/* Left Side Ad (Desktop) */}
-        <aside className="hidden xl:block w-[160px] shrink-0 pt-6">
-          <div className="sticky top-40">
-            <AdUnit className="w-[160px] h-[600px]" />
-          </div>
-        </aside>
-
+      <div className="flex justify-center max-w-5xl mx-auto w-full px-3 md:px-4">
         {/* Main Content */}
-        <main className="w-full max-w-5xl my-6 p-4 md:p-8 bg-white rounded-[2rem] md:rounded-[2.5rem] shadow-2xl border-4 border-[#FFE4E1] flex-1">
-        {activeTab !== 'home' && activeTab !== 'news' && (
+        <main className="w-full my-6 p-4 md:p-8 bg-white rounded-[2rem] md:rounded-[2.5rem] shadow-2xl border-4 border-[#FFE4E1] flex-1">
+        {['letters', 'greetings', 'travel', 'daily'].includes(activeTab) && (
           <div className="bg-[#FFF8E1] border border-[#FFECB3] p-4 rounded-2xl text-xs md:text-sm text-[#795548] mb-6 flex items-start md:items-center gap-3">
             <span className="text-xl md:text-2xl flex-shrink-0">💡</span>
             <p className="leading-snug">
@@ -805,6 +789,21 @@ export default function App() {
                   )
                 ))}
               </div>
+
+              <article className="mt-8 p-5 md:p-6 bg-[#FFF9FA] border border-pink-100 rounded-2xl space-y-2 text-sm text-gray-600 leading-relaxed">
+                <h3 className="font-extrabold text-gray-800 text-base">
+                  {letterType === 'hiragana' ? '히라가나(ひらがな) 암기 및 발음 가이드' : '가타카나(カタカナ) 암기 및 활용 가이드'}
+                </h3>
+                {letterType === 'hiragana' ? (
+                  <p>
+                    히라가나는 일본어의 가장 기본이 되는 표음문자로, 조사·동사 어미·고유어 표기에 사용됩니다. 아(あ)·이(い)·우(う)·에(え)·오(お) 5개 모음을 기준으로 각 행의 자음이 결합하는 규칙적인 구조이므로, 한 행씩 소리 내어 발음을 듣고 따라 읽으면 빠르게 익힐 수 있습니다. 특히 ‘つ(츠)’와 ‘ふ(후)’는 한국어 발음과 미세한 차이가 있어 오디오를 반복 청취하는 것이 효과적입니다.
+                  </p>
+                ) : (
+                  <p>
+                    가타카나는 히라가나와 발음 체계가 100% 동일하지만, 커피(コーヒー)·호텔(ホテル)·버스(バス) 등 외래어나 의성어·의태어, 강조하고 싶은 단어를 표기할 때 사용됩니다. 일본 여행 중 식당 메뉴판과 편의점 상품명, 지하철 안내판에서 매우 자주 등장하므로 히라가나를 익힌 뒤 바로 가타카나까지 함께 암기해 두면 여행이 훨씬 편해집니다.
+                  </p>
+                )}
+              </article>
             </motion.section>
           )}
 
@@ -857,11 +856,6 @@ export default function App() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {((activeTab === 'greetings' ? greetingsData : activeTab === 'travel' ? travelData : dailyData) || []).map((item, i) => (
                   <React.Fragment key={`${activeTab}-${i}`}>
-                    {i > 0 && i % 5 === 0 && (
-                      <div className="block md:hidden col-span-1 border border-gray-100 rounded-xl overflow-hidden shadow-sm flex justify-center items-center py-2 bg-gray-50/30">
-                        <AdUnit className="w-full min-h-[100px]" />
-                      </div>
-                    )}
                     <SentenceCard 
                       index={i} 
                       item={item} 
@@ -887,31 +881,73 @@ export default function App() {
                   </React.Fragment>
                 ))}
               </div>
+
+              <article className="mt-8 p-5 md:p-6 bg-[#FFF9FA] border border-pink-100 rounded-2xl space-y-2 text-sm text-gray-600 leading-relaxed">
+                <h3 className="font-extrabold text-gray-800 text-base">
+                  {activeTab === 'greetings'
+                    ? '일본어 인사 예절과 시간대별 표현 팁'
+                    : activeTab === 'travel'
+                    ? '일본 여행 회화 실전 활용 팁'
+                    : '일본어 일상 회화 자연스럽게 익히는 법'}
+                </h3>
+                {activeTab === 'greetings' ? (
+                  <p>
+                    일본어는 시간대에 따라 인사말이 명확히 구분됩니다. 아침에는 ‘오하요 고자이마스(おはようございます)’, 낮에는 ‘곤니치와(こんにちは)’, 해가 진 뒤에는 ‘곤방와(こんばんは)’를 사용합니다. 처음 만난 사람이나 연장자에게는 문장 끝에 ‘고자이마스’ 또는 ‘데스/마스’ 형태를 붙여 정중하게 표현하는 것이 기본 예절입니다.
+                  </p>
+                ) : activeTab === 'travel' ? (
+                  <p>
+                    일본 여행에서는 길고 완벽한 문장보다 ‘스미마센(저기요/실례합니다)’으로 먼저 주의를 끈 뒤, ‘코레 구다사이(이것 주세요)’나 ‘~와 도코데스카?(~는 어디인가요?)’처럼 핵심 표현을 또박또박 말하는 것이 훨씬 잘 통합니다. 식당·호텔·편의점 상황별로 카드를 눌러 원어민 억양을 반복해 들어보세요.
+                  </p>
+                ) : (
+                  <p>
+                    일상 회화에서는 상대의 말에 짧게 반응해 주는 맞장구(아이즈치) 표현이 대화를 부드럽게 이어 줍니다. ‘소우데스네(그렇네요)’, ‘와카리마시타(알겠습니다)’ 같은 빈출 문장을 상황과 함께 입으로 소리 내어 연습하면 실제 대화에서 반사적으로 튀어나옵니다.
+                  </p>
+                )}
+              </article>
             </motion.section>
           )}
 
           {activeTab === 'news' && (
             <NewsSection key="news" isAdmin={isAdmin} />
           )}
+
+          {(activeTab === 'about' || activeTab === 'privacy' || activeTab === 'contact') && (
+            <PolicySection key={activeTab} type={activeTab} onNavigate={setActiveTab} />
+          )}
           
         </AnimatePresence>
       </main>
-
-      {/* Right Side Ad (Desktop) */}
-      <aside className="hidden xl:block w-[160px] shrink-0 pt-6">
-        <div className="sticky top-40">
-          <AdUnit className="w-[160px] h-[600px]" />
-        </div>
-      </aside>
     </div>
 
-    <div className="w-full max-w-4xl mx-auto px-4 flex justify-center">
-        {/* Google AdSense */}
-        <AdUnit className="w-full mt-8 mb-4" />
-      </div>
-
-      <footer className="text-center py-8 text-gray-400 text-[10px] md:text-xs font-medium tracking-wider">
-        {footerText}
+      <footer className="max-w-5xl mx-auto px-4 py-8 text-center text-gray-500 text-xs space-y-3">
+        <nav aria-label="사이트 정보" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-bold text-gray-500">
+          <a
+            href="/about"
+            onClick={(e) => { e.preventDefault(); setActiveTab('about'); }}
+            className={`hover:text-[#FF6B6B] transition-colors ${activeTab === 'about' ? 'text-[#FF6B6B]' : ''}`}
+          >
+            사이트 소개
+          </a>
+          <span className="text-gray-300">|</span>
+          <a
+            href="/privacy"
+            onClick={(e) => { e.preventDefault(); setActiveTab('privacy'); }}
+            className={`hover:text-[#FF6B6B] transition-colors ${activeTab === 'privacy' ? 'text-[#FF6B6B]' : ''}`}
+          >
+            개인정보처리방침
+          </a>
+          <span className="text-gray-300">|</span>
+          <a
+            href="/contact"
+            onClick={(e) => { e.preventDefault(); setActiveTab('contact'); }}
+            className={`hover:text-[#FF6B6B] transition-colors ${activeTab === 'contact' ? 'text-[#FF6B6B]' : ''}`}
+          >
+            문의하기
+          </a>
+        </nav>
+        <p className="text-gray-400 text-[11px] font-medium tracking-wider">
+          {footerText}
+        </p>
       </footer>
 
       {/* Scroll to Top Quick Menu */}
@@ -1275,55 +1311,14 @@ export default function App() {
   );
 }
 
-function AdUnit({ className }: { className?: string }) {
-  const adRef = useRef<HTMLModElement>(null);
-
-  useEffect(() => {
-    let pushed = false;
-    
-    // ResizeObserver allows us to detect when the ad container becomes visible
-    // and gets a valid width > 0.
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.contentRect.width > 0 && !pushed) {
-          pushed = true;
-          try {
-            ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
-          } catch (e: any) {
-            if (!e?.message?.includes("already have ads")) {
-              console.error("AdSense error:", e);
-            }
-          }
-          // Once pushed, we don't need to observe anymore
-          observer.disconnect();
-        }
-      }
-    });
-
-    if (adRef.current) {
-      observer.observe(adRef.current);
-    }
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
+function TabButton({ href, active, onClick, label }: { href: string, active: boolean, onClick: () => void, label: string }) {
   return (
-    <ins ref={adRef}
-         className={`adsbygoogle ${className || ''}`}
-         style={{ display: 'block' }}
-         data-ad-client="ca-pub-6799823492487492"
-         data-ad-slot=""
-         data-ad-format="auto"
-         data-full-width-responsive="true"></ins>
-  );
-}
-
-function TabButton({ active, onClick, label }: { active: boolean, onClick: () => void, label: string }) {
-  return (
-    <button
-      onClick={onClick}
+    <a
+      href={href}
+      onClick={(e) => {
+        e.preventDefault();
+        onClick();
+      }}
       className={`px-3 py-1.5 md:px-6 md:py-2 rounded-full font-bold transition-all text-xs md:text-base flex-shrink-0 ${
         active 
           ? 'bg-white text-[#FF9B9B] shadow-sm' 
@@ -1331,7 +1326,7 @@ function TabButton({ active, onClick, label }: { active: boolean, onClick: () =>
       }`}
     >
       {label}
-    </button>
+    </a>
   );
 }
 

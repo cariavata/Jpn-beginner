@@ -93,6 +93,11 @@ async function startServer() {
 
     const fullCanonicalUrl = `${domain}${cleanPath === '/' ? '' : cleanPath}`;
 
+    const newsList = (section === 'home' || cleanPath === '' || cleanPath === '/' || (section === 'news' && !subId))
+      ? await getAllNewsFromFirestore()
+      : [];
+    let currentNewsArticle: any = null;
+
     if (section === 'home' || cleanPath === '' || cleanPath === '/') {
       pageTitle = `${defaultSiteTitle}`;
       pageDesc = `${defaultSiteSubtitle}. 히라가나, 가타카나, 필수 인사말, 여행 회화, 일상 표현, 일본 최신 소식 제공.`;
@@ -153,26 +158,35 @@ async function startServer() {
     } else if (section === 'daily') {
       pageTitle = `일상 회화 | ${defaultSiteTitle}`;
       pageDesc = `상황별 감정 표현 및 일상생활 속에서 자주 쓰이는 유용한 일본어 회화 표현.`;
+    } else if (section === 'about') {
+      pageTitle = `사이트 소개 | ${defaultSiteTitle}`;
+      pageDesc = `처음 만나는 일본어 서비스 소개. 왕초보를 위한 무료 히라가나, 가타카나, 여행·일상 회화 및 일본 최신 소식 학습 플랫폼.`;
+    } else if (section === 'privacy') {
+      pageTitle = `개인정보처리방침 | ${defaultSiteTitle}`;
+      pageDesc = `처음 만나는 일본어 개인정보처리방침 및 쿠키·Google 애드센스 광고 정책 안내.`;
+    } else if (section === 'contact') {
+      pageTitle = `문의하기 | ${defaultSiteTitle}`;
+      pageDesc = `처음 만나는 일본어 운영자 문의, 콘텐츠 오류 제보 및 제휴 안내.`;
     } else if (section === 'news') {
       if (subId) {
-        const newsArticle = await getNewsByIdFromFirestore(subId);
-        if (newsArticle) {
-          pageTitle = `${newsArticle.title} | 일본 소식 - ${defaultSiteTitle}`;
-          const cleanContent = (newsArticle.content || '').replace(/[#*`>]/g, '').trim().slice(0, 160);
-          pageDesc = cleanContent || `일본 소식: ${newsArticle.title}`;
-          if (newsArticle.thumbnail) {
-            pageImage = newsArticle.thumbnail;
+        currentNewsArticle = await getNewsByIdFromFirestore(subId);
+        if (currentNewsArticle) {
+          pageTitle = `${currentNewsArticle.title} | 일본 소식 - ${defaultSiteTitle}`;
+          const cleanContent = (currentNewsArticle.content || '').replace(/<[^>]+>/g, ' ').replace(/[#*`>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
+          pageDesc = cleanContent || `일본 소식: ${currentNewsArticle.title}`;
+          if (currentNewsArticle.thumbnail) {
+            pageImage = currentNewsArticle.thumbnail;
           }
           ogType = 'article';
 
           const jsonLdData = {
             "@context": "https://schema.org",
             "@type": "NewsArticle",
-            "headline": newsArticle.title,
+            "headline": currentNewsArticle.title,
             "description": pageDesc,
             "image": [pageImage],
-            "datePublished": newsArticle.createdAt ? new Date(newsArticle.createdAt).toISOString() : new Date().toISOString(),
-            "dateModified": newsArticle.createdAt ? new Date(newsArticle.createdAt).toISOString() : new Date().toISOString(),
+            "datePublished": currentNewsArticle.createdAt ? new Date(currentNewsArticle.createdAt).toISOString() : new Date().toISOString(),
+            "dateModified": currentNewsArticle.createdAt ? new Date(currentNewsArticle.createdAt).toISOString() : new Date().toISOString(),
             "mainEntityOfPage": fullCanonicalUrl,
             "author": {
               "@type": "Organization",
@@ -234,18 +248,170 @@ async function startServer() {
       injectedTags += `    ${jsonLdScript}\n`;
     }
 
-    return injectedTags;
+    const ssrBodyHtml = buildSsrFallbackHtml({
+      section,
+      subId,
+      defaultSiteTitle,
+      defaultSiteSubtitle,
+      newsList,
+      currentNewsArticle,
+      appData
+    });
+
+    return { seoTags: injectedTags, ssrBodyHtml };
   }
 
-  function injectSeoIntoHtml(html: string, seoTags: string) {
+  function formatPlainParagraphs(raw: string): string {
+    if (!raw) return '';
+    const stripped = raw
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/[#*`>]/g, '');
+    return stripped
+      .split(/\n{2,}/)
+      .map(p => p.replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .map(p => `<p>${escapeHtml(p)}</p>`)
+      .join('\n');
+  }
+
+  function buildSsrFallbackHtml(params: {
+    section: string;
+    subId?: string;
+    defaultSiteTitle: string;
+    defaultSiteSubtitle: string;
+    newsList: any[];
+    currentNewsArticle: any;
+    appData: any;
+  }) {
+    const { section, defaultSiteTitle, defaultSiteSubtitle, newsList, currentNewsArticle, appData } = params;
+    const headerHtml = `
+      <header>
+        <h1><a href="/">${escapeHtml(defaultSiteTitle)}</a></h1>
+        <p>${escapeHtml(defaultSiteSubtitle)}</p>
+        <nav aria-label="주요 메뉴">
+          <a href="/">홈</a> |
+          <a href="/letters">문자 마스터</a> |
+          <a href="/greetings">필수 인사말</a> |
+          <a href="/travel">여행 회화</a> |
+          <a href="/daily">생활 표현</a> |
+          <a href="/news">일본 소식</a>
+        </nav>
+      </header>`;
+
+    const footerHtml = `
+      <footer>
+        <nav aria-label="사이트 정보">
+          <a href="/about">사이트 소개</a> |
+          <a href="/privacy">개인정보처리방침</a> |
+          <a href="/contact">문의하기</a>
+        </nav>
+        <p>${escapeHtml(appData.footerText || '© 2026 처음 만나는 일본어. 실전 일본어 학습기')}</p>
+      </footer>`;
+
+    let mainContent = '';
+
+    if (section === 'news' && currentNewsArticle) {
+      const pubDate = currentNewsArticle.createdAt ? new Date(currentNewsArticle.createdAt).toLocaleDateString('ko-KR') : '';
+      mainContent = `
+        <article>
+          <h1>${escapeHtml(currentNewsArticle.title)}</h1>
+          <time>${escapeHtml(pubDate)}</time>
+          ${formatPlainParagraphs(currentNewsArticle.content || '')}
+          <p><a href="/news">일본 소식 목록으로 돌아가기</a></p>
+        </article>`;
+    } else if (section === 'news') {
+      const itemsHtml = newsList.map((post: any) => {
+        const excerpt = (post.content || '').replace(/<[^>]+>/g, ' ').replace(/[#*`>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 140);
+        return `<li><article><h2><a href="/news/${escapeHtml(post.id)}">${escapeHtml(post.title)}</a></h2><p>${escapeHtml(excerpt)}</p></article></li>`;
+      }).join('\n');
+      mainContent = `
+        <section>
+          <h2>일본 소식 &amp; 문화 트렌드</h2>
+          <p>일본 여행 팁, 현지 생활 문화, 최신 이슈와 유용한 일본어 표현을 정리해 소개합니다.</p>
+          <ul>${itemsHtml || '<li>최신 일본 소식이 곧 업데이트됩니다.</li>'}</ul>
+        </section>`;
+    } else if (section === 'about') {
+      mainContent = `
+        <article>
+          <h2>사이트 소개 - 처음 만나는 일본어</h2>
+          <p>처음 만나는 일본어는 일본어 입문자와 일본 여행 준비자를 위해 히라가나·가타카나 오디오 문자 학습, 상황별 필수 인사말·여행 회화·일상 표현, 그리고 일본 최신 소식을 무료로 제공하는 일본어 학습 플랫폼입니다.</p>
+          <p>회원가입 없이 누구나 모든 학습 콘텐츠를 자유롭게 이용할 수 있으며, 원어민 음성(TTS)을 통해 정확한 발음을 반복 청취할 수 있습니다.</p>
+        </article>`;
+    } else if (section === 'privacy') {
+      mainContent = `
+        <article>
+          <h2>개인정보처리방침</h2>
+          <p>처음 만나는 일본어는 별도의 회원가입 없이 이용 가능한 무료 학습 사이트이며 개인을 직접 식별할 수 있는 민감정보를 수집하지 않습니다. 서비스 품질 개선을 위해 방문자 수, 기기 유형, 브라우저 종류 등 비식별 통계만 집계합니다.</p>
+          <p>본 사이트는 Google 애드센스(Google AdSense)를 포함한 제3자 광고 서비스를 이용할 수 있으며, Google 및 파트너는 쿠키를 사용해 사용자의 이전 방문 기록을 기반으로 맞춤형 광고를 게재할 수 있습니다. 사용자는 Google 광고 설정(adssettings.google.com)에서 맞춤 광고를 해제할 수 있습니다.</p>
+          <p>문의처: cariavata1@gmail.com</p>
+        </article>`;
+    } else if (section === 'contact') {
+      mainContent = `
+        <article>
+          <h2>문의하기</h2>
+          <p>일본어 표기·발음 오류 제보, 신규 회화 제안, 일본 소식 관련 제보 및 저작권·제휴 문의는 아래 이메일로 연락해 주세요.</p>
+          <p>운영자 이메일: cariavata1@gmail.com</p>
+        </article>`;
+    } else if (section === 'letters') {
+      mainContent = `
+        <article>
+          <h2>히라가나·가타카나 기본 문자 익히기</h2>
+          <p>일본어의 기초 문자 체계인 히라가나(ひらがな)와 가타카나(カタカナ) 오십음도 전체를 한글 발음과 원어민 오디오로 학습할 수 있습니다.</p>
+          <p>히라가나는 고유어와 문법 표현에, 가타카나는 외래어와 강조 표현에 사용됩니다. 하루 10글자씩 소리 내어 따라 읽으면 일주일 만에 일본어 메뉴판과 간판을 읽을 수 있습니다.</p>
+        </article>`;
+    } else if (section === 'greetings' || section === 'travel' || section === 'daily') {
+      const listKey = section === 'greetings' ? 'greetingsData' : section === 'travel' ? 'travelData' : 'dailyData';
+      const titleLabel = section === 'greetings' ? '일본어 필수 인사말' : section === 'travel' ? '일본 여행 필수 회화' : '일본어 실생활 표현';
+      const items = Array.isArray(appData[listKey]) ? appData[listKey].slice(0, 30) : [];
+      const listHtml = items.map((it: any) => `<li><strong>${escapeHtml(it.jp)}</strong> (${escapeHtml(it.ko)}) - ${escapeHtml(it.mean)}</li>`).join('\n');
+      mainContent = `
+        <article>
+          <h2>${titleLabel}</h2>
+          <p>원어민 발음을 들으며 일본어 회화 핵심 문장을 익혀보세요.</p>
+          <ul>${listHtml}</ul>
+        </article>`;
+    } else {
+      const recentNewsHtml = newsList.slice(0, 6).map((post: any) => {
+        const excerpt = (post.content || '').replace(/<[^>]+>/g, ' ').replace(/[#*`>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        return `<li><a href="/news/${escapeHtml(post.id)}">${escapeHtml(post.title)}</a> - ${escapeHtml(excerpt)}</li>`;
+      }).join('\n');
+      mainContent = `
+        <article>
+          <h2>처음 만나는 일본어, 쉽고 재미있게 시작하세요</h2>
+          <p>왕초보를 위한 무료 일본어 독학 사이트입니다. 히라가나·가타카나 오십음도 발음 듣기, 일본 여행 필수 회화, 일상생활 표현, 최신 일본 소식과 문화 정보를 한곳에서 학습할 수 있습니다.</p>
+          <h3>왕초보 일본어 독학 3단계 로드맵</h3>
+          <ol>
+            <li><strong>히라가나·가타카나 익히기:</strong> 오디오 발음을 들으며 하루 10글자씩 기본 문자를 익힙니다.</li>
+            <li><strong>인사말과 여행 회화 통암기:</strong> 공항, 호텔, 식당, 쇼핑에서 바로 쓰는 실전 문장을 반복 청취합니다.</li>
+            <li><strong>일본 소식으로 감각 키우기:</strong> 최신 일본 문화·생활·여행 소식을 읽으며 현지 트렌드와 어휘를 확장합니다.</li>
+          </ol>
+          <h3>최신 일본 소식</h3>
+          <ul>${recentNewsHtml}</ul>
+        </article>`;
+    }
+
+    return `<div style="max-width:960px;margin:0 auto;padding:24px;font-family:sans-serif;line-height:1.7;color:#333;">${headerHtml}<main>${mainContent}</main>${footerHtml}</div>`;
+  }
+
+  function injectSeoIntoHtml(html: string, seoTags: string, ssrBodyHtml?: string) {
     let cleanedHtml = html
       .replace(/<title>[\s\S]*?<\/title>/gi, '')
       .replace(/<meta\s+name="description"[\s\S]*?>/gi, '')
       .replace(/<meta\s+name="keywords"[\s\S]*?>/gi, '')
       .replace(/<meta\s+name="robots"[\s\S]*?>/gi, '')
+      .replace(/<meta\s+name="google-adsense-account"[\s\S]*?>/gi, '')
+      .replace(/<meta\s+name="google-site-verification"[\s\S]*?>/gi, '')
       .replace(/<link\s+rel="canonical"[\s\S]*?>/gi, '');
 
-    return cleanedHtml.replace('</head>', `${seoTags}</head>`);
+    let result = cleanedHtml.replace('</head>', `${seoTags}</head>`);
+    if (ssrBodyHtml) {
+      result = result.replace('<div id="root"></div>', `<div id="root">${ssrBodyHtml}</div>`);
+    }
+    return result;
   }
 
   // Serve the actual files
@@ -331,6 +497,21 @@ async function startServer() {
     <loc>${domain}/news</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${domain}/about</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>${domain}/privacy</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>${domain}/contact</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>${newsUrlsXml}
 </urlset>`;
 
@@ -435,8 +616,8 @@ async function startServer() {
         let template = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf-8');
         template = await vite.transformIndexHtml(url, template);
         
-        const seoTags = await generateSeoTags(req, url);
-        template = injectSeoIntoHtml(template, seoTags);
+        const { seoTags, ssrBodyHtml } = await generateSeoTags(req, url);
+        template = injectSeoIntoHtml(template, seoTags, ssrBodyHtml);
 
         res.status(200).set({ 'Content-Type': 'text/html' }).end(template);
       } catch(e) {
@@ -452,8 +633,8 @@ async function startServer() {
       try {
         let html = fs.readFileSync(path.join(distPath, 'index.html'), 'utf-8');
         
-        const seoTags = await generateSeoTags(req, req.originalUrl);
-        html = injectSeoIntoHtml(html, seoTags);
+        const { seoTags, ssrBodyHtml } = await generateSeoTags(req, req.originalUrl);
+        html = injectSeoIntoHtml(html, seoTags, ssrBodyHtml);
 
         res.status(200).set({ 'Content-Type': 'text/html' }).send(html);
       } catch(e) {
