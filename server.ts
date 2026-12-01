@@ -138,6 +138,12 @@ async function startServer() {
           },
           {
             "@type": "SiteNavigationElement",
+            "name": "실력 퀴즈",
+            "url": `${domain}/quiz`,
+            "description": "초급·중급·고급 등급별 1,000문항(총 3,000문항) 랜덤 일본어 실력 진단 시험"
+          },
+          {
+            "@type": "SiteNavigationElement",
             "name": "일본 소식",
             "url": `${domain}/news`,
             "description": "최신 일본 정보, 문화, 뉴스 및 트렌드"
@@ -158,6 +164,9 @@ async function startServer() {
     } else if (section === 'daily') {
       pageTitle = `일상 회화 | ${defaultSiteTitle}`;
       pageDesc = `상황별 감정 표현 및 일상생활 속에서 자주 쓰이는 유용한 일본어 회화 표현.`;
+    } else if (section === 'quiz') {
+      pageTitle = `일본어 실력 진단 시험 (초급·중급·고급 3,000문항) | ${defaultSiteTitle}`;
+      pageDesc = `초급(JLPT N5)·중급(N4~N3)·고급(N2~N1) 등급별 각 1,000문항, 총 3,000문항에서 매번 랜덤 출제되는 무료 일본어 실력 테스트! 힌트, 원어민 발음 듣기, 점수별 맞춤 학습 처방까지 제공합니다.`;
     } else if (section === 'about') {
       pageTitle = `사이트 소개 | ${defaultSiteTitle}`;
       pageDesc = `처음 만나는 일본어 서비스 소개. 왕초보를 위한 무료 히라가나, 가타카나, 여행·일상 회화 및 일본 최신 소식 학습 플랫폼.`;
@@ -298,6 +307,7 @@ async function startServer() {
           <a href="/greetings">필수 인사말</a> |
           <a href="/travel">여행 회화</a> |
           <a href="/daily">생활 표현</a> |
+          <a href="/quiz">실력 퀴즈</a> |
           <a href="/news">일본 소식</a>
         </nav>
       </header>`;
@@ -362,6 +372,19 @@ async function startServer() {
           <h2>히라가나·가타카나 기본 문자 익히기</h2>
           <p>일본어의 기초 문자 체계인 히라가나(ひらがな)와 가타카나(カタカナ) 오십음도 전체를 한글 발음과 원어민 오디오로 학습할 수 있습니다.</p>
           <p>히라가나는 고유어와 문법 표현에, 가타카나는 외래어와 강조 표현에 사용됩니다. 하루 10글자씩 소리 내어 따라 읽으면 일주일 만에 일본어 메뉴판과 간판을 읽을 수 있습니다.</p>
+        </article>`;
+    } else if (section === 'quiz') {
+      mainContent = `
+        <article>
+          <h2>일본어 실력 진단 시험 (초급·중급·고급 각 1,000문항)</h2>
+          <p>초급(JLPT N5), 중급(JLPT N4~N3), 고급(JLPT N2~N1) 3단계 등급별로 각 1,000문항씩 총 3,000문항이 수록되어 있으며, 시험을 시작할 때마다 새로운 문제를 랜덤으로 출제합니다.</p>
+          <h3>등급별 출제 구성</h3>
+          <ul>
+            <li><strong>초급 시험 (1,000문항 · JLPT N5):</strong> 히라가나·가타카나 문자와 발음 듣기, 일상 필수 어휘, 여행·인사 회화, 기초 조사와 형용사 활용을 점검합니다.</li>
+            <li><strong>중급 시험 (1,000문항 · JLPT N4~N3):</strong> 상용 한자 읽기, 자·타동사, て형·가능형·수동형·조건형 문법과 실전 생활·직장 표현을 테스트합니다.</li>
+            <li><strong>고급 시험 (1,000문항 · JLPT N2~N1):</strong> 비즈니스 존경어·겸양어, 경제·시사 뉴스 어휘, 사자성어·관용구, 고급 복합 문형을 종합 진단합니다.</li>
+          </ul>
+          <p>모든 문제에 힌트 보기와 정답·오답 문항 원어민 발음 듣기가 지원되며, 시험 종료 후 점수와 정답 수에 따른 맞춤 반응 및 중점 학습 가이드를 제공합니다.</p>
         </article>`;
     } else if (section === 'greetings' || section === 'travel' || section === 'daily') {
       const listKey = section === 'greetings' ? 'greetingsData' : section === 'travel' ? 'travelData' : 'dailyData';
@@ -491,6 +514,11 @@ async function startServer() {
   <url>
     <loc>${domain}/daily</loc>
     <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${domain}/quiz</loc>
+    <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>

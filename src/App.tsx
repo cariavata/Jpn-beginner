@@ -13,6 +13,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsToolti
 import { NewsSection } from './NewsSection';
 import { HomeSection } from './HomeSection';
 import { PolicySection } from './PolicySection';
+import { QuizSection } from './QuizSection';
 
 // --- Data Section ---
 
@@ -92,7 +93,7 @@ const fadeAudio = (audio: HTMLAudioElement, targetVolume: number, duration: numb
 };
 
 export default function App() {
-  const VALID_TABS = ['home', 'letters', 'greetings', 'travel', 'daily', 'news', 'about', 'privacy', 'contact'];
+  const VALID_TABS = ['home', 'letters', 'greetings', 'travel', 'daily', 'quiz', 'news', 'about', 'privacy', 'contact'];
 
   const getInitialTab = () => {
     if (typeof window !== 'undefined') {
@@ -118,6 +119,7 @@ export default function App() {
       greetings: '기본 인사말 | 처음 만나는 일본어 🌸',
       travel: '여행 회화 | 처음 만나는 일본어 🌸',
       daily: '일상 회화 | 처음 만나는 일본어 🌸',
+      quiz: '일본어 실력 퀴즈 테스트 | 처음 만나는 일본어 🌸',
       news: '일본 소식 | 처음 만나는 일본어 🌸',
       about: '사이트 소개 | 처음 만나는 일본어 🌸',
       privacy: '개인정보처리방침 | 처음 만나는 일본어 🌸',
@@ -234,6 +236,7 @@ export default function App() {
   const [tabGreetingLabel, setTabGreetingLabel] = useState(() => localStorage.getItem('tabGreetingLabel') || '🙏 필수 인사말');
   const [tabTravelLabel, setTabTravelLabel] = useState(() => localStorage.getItem('tabTravelLabel') || '✈️ 여행 회화');
   const [tabDailyLabel, setTabDailyLabel] = useState(() => localStorage.getItem('tabDailyLabel') || '🏠 생활 표현');
+  const [tabQuizLabel, setTabQuizLabel] = useState(() => localStorage.getItem('tabQuizLabel') || '🎯 실력 퀴즈');
   const [tabNewsLabel, setTabNewsLabel] = useState(() => localStorage.getItem('tabNewsLabel') || '📰 일본 소식');
   const [footerText, setFooterText] = useState(() => localStorage.getItem('footerText') || '© 2026 처음 만나는 일본어. 실전 일본어 학습기');
   const [naverMeta, setNaverMeta] = useState(() => localStorage.getItem('naverMeta') || '');
@@ -296,6 +299,7 @@ export default function App() {
         if (data.tabGreetingLabel !== undefined) setTabGreetingLabel(data.tabGreetingLabel ?? '');
         if (data.tabTravelLabel !== undefined) setTabTravelLabel(data.tabTravelLabel ?? '');
         if (data.tabDailyLabel !== undefined) setTabDailyLabel(data.tabDailyLabel ?? '');
+        if (data.tabQuizLabel !== undefined) setTabQuizLabel(data.tabQuizLabel ?? '🎯 실력 퀴즈');
         if (data.tabNewsLabel !== undefined) setTabNewsLabel(data.tabNewsLabel ?? '');
         if (data.footerText !== undefined) setFooterText(data.footerText ?? '');
         if (data.naverMeta !== undefined) setNaverMeta(data.naverMeta ?? '');
@@ -451,6 +455,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem('tabGreetingLabel', tabGreetingLabel); }, [tabGreetingLabel]);
   useEffect(() => { localStorage.setItem('tabTravelLabel', tabTravelLabel); }, [tabTravelLabel]);
   useEffect(() => { localStorage.setItem('tabDailyLabel', tabDailyLabel); }, [tabDailyLabel]);
+  useEffect(() => { localStorage.setItem('tabQuizLabel', tabQuizLabel); }, [tabQuizLabel]);
   useEffect(() => { localStorage.setItem('tabNewsLabel', tabNewsLabel); }, [tabNewsLabel]);
   useEffect(() => { localStorage.setItem('footerText', footerText); }, [footerText]);
   useEffect(() => { localStorage.setItem('popupInfo', JSON.stringify(popupInfo)); }, [popupInfo]);
@@ -581,6 +586,7 @@ export default function App() {
         tabGreetingLabel,
         tabTravelLabel,
         tabDailyLabel,
+        tabQuizLabel,
         tabNewsLabel,
         footerText,
         naverMeta,
@@ -686,6 +692,7 @@ export default function App() {
           <TabButton href="/greetings" active={activeTab === 'greetings'} onClick={() => setActiveTab('greetings')} label={tabGreetingLabel} />
           <TabButton href="/travel" active={activeTab === 'travel'} onClick={() => setActiveTab('travel')} label={tabTravelLabel} />
           <TabButton href="/daily" active={activeTab === 'daily'} onClick={() => setActiveTab('daily')} label={tabDailyLabel} />
+          <TabButton href="/quiz" active={activeTab === 'quiz'} onClick={() => setActiveTab('quiz')} label={tabQuizLabel} />
           <TabButton href="/news" active={activeTab === 'news'} onClick={() => setActiveTab('news')} label={tabNewsLabel} />
         </nav>
       </div>
@@ -713,6 +720,7 @@ export default function App() {
                 greetings: tabGreetingLabel,
                 travel: tabTravelLabel,
                 daily: tabDailyLabel,
+                quiz: tabQuizLabel,
                 news: tabNewsLabel
               }} 
             />
@@ -907,6 +915,14 @@ export default function App() {
             </motion.section>
           )}
 
+          {activeTab === 'quiz' && (
+            <QuizSection
+              key="quiz"
+              onSpeak={speakText}
+              onNavigate={setActiveTab}
+            />
+          )}
+
           {activeTab === 'news' && (
             <NewsSection key="news" isAdmin={isAdmin} />
           )}
@@ -1061,7 +1077,11 @@ export default function App() {
                         <input type="text" value={tabDailyLabel} onChange={e=>setTabDailyLabel(e.target.value)} className="w-full bg-gray-50 border-2 border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:border-blue-400 focus:outline-none"/>
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-gray-500 mb-1">메뉴 5 (소식)</label>
+                        <label className="block text-xs font-bold text-gray-500 mb-1">메뉴 5 (실력 퀴즈)</label>
+                        <input type="text" value={tabQuizLabel} onChange={e=>setTabQuizLabel(e.target.value)} className="w-full bg-gray-50 border-2 border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:border-blue-400 focus:outline-none"/>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-500 mb-1">메뉴 6 (소식)</label>
                         <input type="text" value={tabNewsLabel} onChange={e=>setTabNewsLabel(e.target.value)} className="w-full bg-gray-50 border-2 border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:border-blue-400 focus:outline-none"/>
                       </div>
                       

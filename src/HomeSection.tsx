@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { BookOpen, MessageSquare, Plane, Home, Newspaper, Sparkles, Map, Heart, Star } from 'lucide-react';
+import { BookOpen, MessageSquare, Plane, Home, Newspaper, Sparkles, Award } from 'lucide-react';
 import { collection, query, orderBy, getDocs, limit } from 'firebase/firestore';
 import { db } from './lib/firebase';
 
@@ -20,6 +20,7 @@ interface HomeSectionProps {
     greetings: string;
     travel: string;
     daily: string;
+    quiz: string;
     news: string;
   };
 }
@@ -51,6 +52,7 @@ export function HomeSection({ setActiveTab, labels }: HomeSectionProps) {
     { id: 'greetings', label: labels.greetings, description: '일본어의 기본인 필수 인사말을 배워보세요.', icon: MessageSquare, color: 'bg-green-100', iconColor: 'text-green-500' },
     { id: 'travel', label: labels.travel, description: '일본 여행에서 바로 쓸 수 있는 실전 회화!', icon: Plane, color: 'bg-blue-100', iconColor: 'text-blue-500' },
     { id: 'daily', label: labels.daily, description: '일상 생활에서 자주 쓰이는 유용한 표현들.', icon: Home, color: 'bg-purple-100', iconColor: 'text-purple-500' },
+    { id: 'quiz', label: labels.quiz, description: '문자·어휘·회화·문법 퀴즈로 내 일본어 실력을 진단해 보세요.', icon: Award, color: 'bg-rose-100', iconColor: 'text-rose-500' },
     { id: 'news', label: labels.news, description: '일본의 최신 소식과 트렌드를 확인하세요.', icon: Newspaper, color: 'bg-orange-100', iconColor: 'text-orange-500' },
   ];
 
